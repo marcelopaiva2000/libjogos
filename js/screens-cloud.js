@@ -67,10 +67,10 @@ function screenLogin(kind) {
     const submit = async () => {
       const u = $('#lu').value.trim(), p = $('#lp').value.trim();
       if (!u || !p) return toast('Preencha usuário e PIN 🙂');
-      $('#go').disabled = true;
+      $('#go').disabled = true; $('#go').textContent = 'Entrando… ⏳';
       try { await Cloud.signInPatient(u, p); go('#/home'); }
       catch (e) { toast('⚠️ ' + authError(e)); sfx.oops(); }
-      finally { const b = $('#go'); if (b) b.disabled = false; }
+      finally { const b = $('#go'); if (b) { b.disabled = false; b.textContent = 'Entrar ▶'; } }
     };
     $('#go').onclick = submit;
     $('#lp').onkeydown = e => { if (e.key === 'Enter') submit(); };

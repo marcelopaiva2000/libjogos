@@ -43,6 +43,7 @@ const Cloud = {
         if (this._signingUp) return;
         await this.onAuth(uid);
         if (first) { first = false; this.ready = true; res(); } else render();
+        this._authWaiters.splice(0).forEach(f => f());
       });
     });
   },
@@ -52,6 +53,9 @@ const Cloud = {
     Object.values(this._progSubs).forEach(f => f()); this._progSubs = {}; this._progReady = {};
   },
 
+  _authWaiters: [],
+  /* espera o perfil (papel, progresso) carregar depois de um login */
+  waitAuth() { return new Promise(r => { this._authWaiters.push(r); setTimeout(r, 10000); }); },
   async onAuth(uid) {
     this.unsubAll();
     if (this.room) { this.room = null; Mirror.stopHost(); }
@@ -141,8 +145,8 @@ const Cloud = {
       await this.onAuth(uid);
     } finally { this._signingUp = false; }
   },
-  async signInPsi(email, pass) { await this.auth.signIn(email.trim(), pass); },
-  async signInPatient(username, pin) { await this.auth.signIn(`${username.trim().toLowerCase()}@${PATIENT_DOMAIN}`, String(pin).trim()); },
+  async signInPsi(email, pass) { const w = this.waitAuth(); await this.auth.signIn(email.trim(), pass); await w; },
+  async signInPatient(username, pin) { const w = this.waitAuth(); await this.auth.signIn(`${username.trim().toLowerCase()}@${PATIENT_DOMAIN}`, String(pin).trim()); await w; },
   async signOut() { if (this.room) await this.endRoom(); if (this.guest) this.leaveRoom(); await this.auth.signOut(); },
 
   async createPatient({ name, age, username, pin, avatar }) {
