@@ -37,7 +37,6 @@ Games.register({
         <div class="power-grid">${powers.map((p, i) => `<button class="power-btn" data-i="${i}"><span>${p.e}</span><b>${p.n}</b>${ctx.isSmall ? '' : `<small>${p.d}</small>`}</button>`).join('')}</div>
         <div class="row"><button class="btn primary" id="nx" disabled>Esses são meus! ✨</button></div></div>`;
       $$('.power-btn', el).forEach(b => b.onclick = () => {
-        if (ctx.isSmall) speak(powers[b.dataset.i].n);
         if (!b.classList.contains('sel') && $$('.power-btn.sel', el).length >= 3) return toast('Só 3 por enquanto! 😉');
         b.classList.toggle('sel'); sfx.click();
         $('#nx', el).disabled = $$('.power-btn.sel', el).length !== 3;
@@ -82,7 +81,6 @@ Games.register({
       persist();
       el.innerHTML = `<div class="pop-in">${heroCardHTML(ctx.profile)}<div class="row"><button class="btn primary xl" id="done">Concluir 🦸</button></div></div>`;
       sfx.win(); confetti(50);
-      if (ctx.isSmall) speak('Uau! Você é ' + heroName);
       $('#done', el).onclick = () => ctx.finish({ stars: 3, summary: `Forças: <b>${picks.map(p => p.n).join(', ')}</b>${gifts.length ? `<br>Presentes de ${esc(S.therapist.name)}: <b>${gifts.join(', ')}</b>` : ''}`, data: { picks, gifts } });
     }
     choose();

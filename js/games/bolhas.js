@@ -54,7 +54,6 @@ Games.register({
       const step = () => {
         if (i >= seq.length) { ov.remove(); paused = false; breaths++; $('#br', el).textContent = breaths; $$('.bubble', field).forEach(b => b.style.animationPlayState = ''); return; }
         const [t, s] = seq[i++]; ov.innerHTML = `<div>${t}<br><span class="breath-count">${s}</span></div>`;
-        if (ctx.isSmall) speak(t);
         i === 1 ? sfx.breathIn() : sfx.breathOut();
         ctx.timeout(step, s * 1000);
       };

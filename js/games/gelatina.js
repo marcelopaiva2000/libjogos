@@ -42,7 +42,7 @@ Games.register({
       const st = steps[i];
       el.innerHTML = `<div class="panel pop-in">
         ${UI.progress(i, steps.length)}
-        <h3>${st.p}</h3>
+        <h3>${st.p} ${speakBtn(st.p)}</h3>
         <div class="relax-emoji" id="re">${st.e}</div>
         <div class="breath-label" id="lbl"></div>
         <div class="ring" id="ring"><span id="num"></span></div>
@@ -50,7 +50,6 @@ Games.register({
       const re = $('#re', el), lbl = $('#lbl', el), ring = $('#ring', el), num = $('#num', el);
       const phase = (txt, secs, cls, color, done) => {
         lbl.textContent = txt; re.className = 'relax-emoji ' + cls; ring.style.setProperty('--rc', color);
-        speak(txt);
         let left = secs; num.textContent = left; ring.style.setProperty('--p', 0);
         const iv = ctx.interval(() => {
           left--; num.textContent = Math.max(left, 0); ring.style.setProperty('--p', ((secs - left) / secs) * 100);

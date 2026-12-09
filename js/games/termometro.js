@@ -63,7 +63,6 @@ Games.register({
             <div id="lvName" class="breath-label"></div>
           </div>
         </div>`;
-        if (ctx.isSmall) speak(sit + '. ' + q);
         $$('.thermo button', el).forEach(b => b.onclick = () => {
           const l = levels[b.dataset.v - 1];
           entry.levels.push({ who: who.name, v: l.v });
@@ -97,7 +96,6 @@ Games.register({
           <div class="choices cols">${shuffle(opts).map(s => `<button class="choice" data-t="${esc(s.t)}">${s.t}</button>`).join('')}</div>
           <div id="fb"></div>
         </div>`;
-        if (ctx.isSmall) speak(q);
         $$('.choice', el).forEach(b => b.onclick = () => {
           const s = strategies.find(x => x.t === b.dataset.t);
           if (!s.ok) { b.classList.add('wrong'); sfx.oops(); $('#fb', el).innerHTML = `<div class="feedback tip">🤔 ${s.why}</div>`; return; }

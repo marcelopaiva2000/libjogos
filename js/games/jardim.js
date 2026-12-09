@@ -45,7 +45,6 @@ Games.register({
         <div class="chips">${pr.ideas.map(x => `<button class="chip">${x}</button>`).join('')}</div>
         ${!ctx.isSmall ? '<button class="btn primary" id="plant">Plantar 🌱</button>' : ''}
       </div>`;
-      if (ctx.isSmall) speak(pr.q);
       const plant = text => {
         const f = { flower: pr.e, text, date: Date.now(), by: ctx.cur().name };
         if (ctx.cur().role !== 'psi') { p.garden.push(f); persist(); }

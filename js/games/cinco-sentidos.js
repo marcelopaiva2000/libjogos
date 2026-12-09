@@ -48,7 +48,6 @@ Games.register({
              ${duo ? '<button class="btn slot-ok" id="slotOk">✔ Pronto, passar a vez</button>' : ''}`}
         <button class="btn primary" id="nx" disabled>Próximo sentido ➜</button>
       </div>`;
-      if (ctx.isSmall) speak(txt);
       const nx = $('#nx', el);
       const inputs = $$('.sense-inputs .input', el);
       const check = () => {

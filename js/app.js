@@ -195,7 +195,6 @@ function dailyCheckin(p) {
     <h2>${q} ${speakBtn(q)}</h2>
     <div class="moods">${MOODS.map(x => `<button class="mood" data-v="${x.v}"><span>${x.e}</span><small>${x.label}</small></button>`).join('')}</div>
     <p class="muted">Não existe resposta certa. Todo clima passa. 🌈 ${p.streak > 1 ? `<br>🔥 ${p.streak} dias seguidos na ilha!` : ''}</p>`, { cls: 'center' });
-  if (p.age === '4-6') speak(q);
   $$('.mood', m).forEach(b => b.onclick = () => {
     p.moods.push({ date: Date.now(), v: +b.dataset.v, when: 'checkin' });
     p.xp += 10; checkBadges(p); persist(); sfx.good(); m.close();
@@ -390,7 +389,6 @@ function screenGame(id) {
     </div>` : ''}
     <button class="btn primary xl" id="startG">Começar ▶</button>
   </div>`;
-  if (ctx.isSmall) speak(intro);
   $('#startG').onclick = () => { sfx.good(); stopSpeak(); stage.innerHTML = ''; g.start(ctx); };
   if (remote) Mirror.startHost();
 }
@@ -459,7 +457,6 @@ function finishGame(ctx, { stars = 3, summary = '', data = null } = {}) {
         <button class="btn primary" data-home>${ctx.remote ? '📡 Voltar à sala' : '🏝️ Voltar ao mapa'}</button>
       </div>
     </div>`, { cls: 'center', dismiss: false });
-  if (ctx.isSmall) speak(praise + ' E agora, como você está se sentindo?');
   $$('.mood', m).forEach(b => b.onclick = () => {
     entry.moodAfter = +b.dataset.v;
     p.moods.push({ date: Date.now(), v: +b.dataset.v, when: g.id });

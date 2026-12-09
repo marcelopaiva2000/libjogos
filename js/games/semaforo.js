@@ -59,7 +59,6 @@ Games.register({
       // VERMELHO
       const red = ctx.isSmall ? 'Vermelho! PARE. Respire fundo comigo.' : '🔴 PARE! Antes de fazer qualquer coisa, respire fundo 3 vezes.';
       phase.innerHTML = `${UI.say(red, '🔴')}<button class="btn" id="breathe">😮‍💨 Respirei!</button>`;
-      if (ctx.isSmall) speak(red);
       $('#breathe', el).onclick = () => { sfx.soft(); yellow(); };
 
       function yellow() {
@@ -67,7 +66,6 @@ Games.register({
         const t = ctx.isSmall ? 'Amarelo! PENSE. O que pode acontecer? Toque em cada ideia.' : '🟡 PENSE: toque em cada opção para descobrir o que pode acontecer.';
         phase.innerHTML = `${UI.say(t, '🟡')}<div class="choices">${opts.map((o, i) => `<button class="choice" data-i="${i}">${o.t}<div class="cons muted" hidden>➜ ${o.c}</div></button>`).join('')}</div>
           <button class="btn primary" id="toGreen" disabled>Já pensei! 🟢</button>`;
-        if (ctx.isSmall) speak(t);
         $$('.choice', phase).forEach(b => b.onclick = () => {
           $('.cons', b).hidden = false; seen.add(b.dataset.i); sfx.click();
           $('#toGreen', el).disabled = seen.size < opts.length;
@@ -78,7 +76,6 @@ Games.register({
         setLight(2);
         const t = ctx.isSmall ? 'Verde! Qual é a melhor escolha?' : '🟢 AJA: qual é a melhor escolha?';
         phase.innerHTML = `${UI.say(t, '🟢')}<div class="choices">${opts.map((o, i) => `<button class="choice" data-i="${i}">${o.t}</button>`).join('')}</div><div id="fb"></div>`;
-        if (ctx.isSmall) speak(t);
         let tries = 0;
         $$('.choice', phase).forEach(b => b.onclick = () => {
           const o = opts[b.dataset.i]; tries++;

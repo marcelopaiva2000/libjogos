@@ -92,7 +92,6 @@ Games.register({
       const m = modal(`<div class="qcard" style="background:${T[t].c}"><div style="font-size:44px">${T[t].e}</div><small>${T[t].n.toUpperCase()}</small><p>${card}</p></div>
         <p>${avatarHTML(p.avatar, 32)} <b>${esc(p.name)}</b> responde! ${speakBtn(card)}</p>
         <div class="row"><button class="btn" data-skip>Prefiro passar</button><button class="btn primary" data-ok>Respondi! ✅</button></div>`, { cls: 'center', dismiss: false });
-      if (ctx.isSmall) speak(card);
       $('[data-ok]', m).onclick = () => { answered.push({ who: p.name, type: T[t].n, card }); sfx.good(); m.close(); next(); };
       $('[data-skip]', m).onclick = () => { m.close(); next(); };
     }

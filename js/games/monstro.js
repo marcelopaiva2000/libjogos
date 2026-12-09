@@ -36,7 +36,6 @@ Games.register({
         <div class="chips">${ideas.map(i => `<button class="chip">${i}</button>`).join('')}</div>
         ${!ctx.isSmall ? '<button class="btn primary" id="feed">Entregar ao Nhac ➜</button>' : ''}
       </div>`;
-      if (ctx.isSmall) speak(q);
       $$('.chip', el).forEach(c => c.onclick = () => {
         if (ctx.isSmall) return classify(c.textContent);
         $('#wIn', el).value = c.textContent; sfx.click();
@@ -59,7 +58,6 @@ Games.register({
           <button class="choice" id="yes"><span class="ce">🛠️</span>Sim, posso fazer algo</button>
           <button class="choice" id="no"><span class="ce">🎈</span>Não depende de mim</button>
         </div></div>`;
-      if (ctx.isSmall) speak(q);
       $('#no', el).onclick = () => eat(w);
       $('#yes', el).onclick = () => plan(w);
     }
@@ -70,7 +68,6 @@ Games.register({
       const t = msg || (ctx.isSmall ? 'Nhac! O monstrinho guardou essa pra você.' : 'NHAC! 😋 O Nhac guarda essa. Quando ela voltar, lembre: não depende só de você — e tudo bem soltar.');
       ctx.timeout(() => {
         el.querySelector('.panel').insertAdjacentHTML('beforeend', `<div class="feedback ok">${t}</div><button class="btn primary" id="nx">Continuar ➜</button>`);
-        if (ctx.isSmall) speak(t);
         $('#nx', el).onclick = next;
       }, 700);
     }
@@ -81,7 +78,6 @@ Games.register({
         ${!ctx.isSmall ? '<input class="input" id="stepIn" maxlength="80" placeholder="Meu passinho é…">' : ''}
         <div class="chips">${suggestions.map(s => `<button class="chip">${s}</button>`).join('')}</div>
         ${!ctx.isSmall ? '<button class="btn primary" id="okStep">Guardar plano ✅</button>' : ''}`;
-      if (ctx.isSmall) speak(q);
       const save = s => {
         plans.push({ w, s }); sfx.good();
         eat(w, `🛠️ Plano criado: <b>${esc(s)}</b>. O Nhac come a parte que pesa, e você fica com o plano!`);

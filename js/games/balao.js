@@ -56,7 +56,6 @@ Games.register({
         }
         const ph = pat.phases[pi++];
         label.textContent = ph.l;
-        if (ctx.isSmall) speak(ph.l);
         if (ph.k === 'in') sfx.breathIn(); if (ph.k === 'out') sfx.breathOut();
         if (ball) {
           ball.style.transitionDuration = ph.s + 's';

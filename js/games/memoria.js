@@ -69,7 +69,6 @@ Games.register({
       const m = modal(`<div style="font-size:90px">${em.e}</div><h2>${q} ${speakBtn(q)}</h2>
         ${!ctx.isSmall ? `<input class="input" id="shIn" maxlength="100" placeholder="(opcional) Escreva uma palavrinha sobre isso">` : '<p class="muted">Pode falar em voz alta 🗣️</p>'}
         <div class="row"><button class="btn primary" data-ok>Pronto! ➜</button></div>`, { cls: 'center', dismiss: false });
-      if (ctx.isSmall) speak(q);
       $('[data-ok]', m).onclick = () => {
         const v = $('#shIn', m)?.value.trim();
         shared.push({ who: who.name, em: em.n, txt: v || '' });
