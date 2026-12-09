@@ -502,7 +502,7 @@ function heroCardHTML(p) {
   return `<div class="hero-card">
     ${avatarHTML(p.avatar, 110)}
     <h2>${esc(h.heroName)}</h2>
-    <div class="powers">${h.powers.map(pw => `<div class="power"><span>${pw.emoji}</span><b>${esc(pw.name)}</b>${pw.example ? `<small>“${esc(pw.example)}”</small>` : ''}</div>`).join('')}</div>
+    <div class="powers">${h.powers.map(pw => `<div class="power"><span>${pw.e || pw.emoji || '⭐'}</span><b>${esc(pw.n || pw.name || '')}</b>${pw.example ? `<small>“${esc(pw.example)}”</small>` : ''}</div>`).join('')}</div>
     ${h.gifts && h.gifts.length ? `<p class="gifts">🎁 ${esc(S.therapist.name)} vê em você: <b>${h.gifts.map(esc).join(', ')}</b></p>` : ''}
   </div>`;
 }
