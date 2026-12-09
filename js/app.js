@@ -26,6 +26,7 @@ function render() {
   document.body.classList.toggle('teen', !!p && p.age === '13-17' && kidScreen);
   document.body.classList.toggle('small', !!p && p.age === '4-6' && kidScreen);
   window.scrollTo(0, 0);
+  Music.setMode(route === 'jogo' ? (['balao', 'bolhas', 'gelatina'].includes(arg) ? 'calm' : 'game') : route === 'sessao' ? 'game' : 'menu');
 
   if (route === 'guia') return screenGuide();
   if (route === 'entrar' && !Cloud.role) return screenLogin(arg);
@@ -508,12 +509,23 @@ function heroCardHTML(p) {
 }
 
 /* ---------------- Ajustes ---------------- */
+function volRow(key, ico, label, extra = '') {
+  const v = S.settings[key] ?? 0;
+  return `<div class="vol-row" data-vol="${key}">
+    <button class="vol-ico ${v > 0 ? '' : 'off'}" title="Ligar/desligar">${ico}</button>
+    <div class="vol-main"><div class="vol-top"><b>${label}</b><span class="vol-n">${v > 0 ? Math.round(v * 100) + '%' : 'desligado'}</span>${extra}</div>
+    <input type="range" min="0" max="100" step="5" value="${Math.round(v * 100)}" aria-label="Volume: ${label}"></div>
+  </div>`;
+}
 function openSettings() {
   const p = curProfile();
   const m = modal(`
     <h2>⚙️ Ajustes</h2>
-    <label class="switch"><input type="checkbox" id="sSound" ${S.settings.sound ? 'checked' : ''}> 🔈 Efeitos sonoros</label>
-    <label class="switch"><input type="checkbox" id="sVoice" ${S.settings.voice ? 'checked' : ''}> 🗣️ Leitura em voz alta</label>
+    <div class="vols">
+      ${volRow('sfxVol', '🔔', 'Efeitos sonoros')}
+      ${volRow('musicVol', '🎵', 'Música')}
+      ${volRow('voiceVol', '🗣️', 'Leitura em voz alta', '<button class="btn mini" id="vTest">▶ Testar</button>')}
+    </div>
     <div class="row wrap">
       ${Cloud.role === 'paciente' ? `<a class="btn" href="#/perfil">✏️ Meu personagem</a>` : ''}
       ${!Cloud.role && p ? `<a class="btn" href="#/perfil/${p.id}">✏️ Editar perfil</a><a class="btn" href="#/local">🔄 Trocar de explorador</a><a class="btn" href="#/psi">🩺 Área do psicólogo</a>` : ''}
@@ -522,8 +534,27 @@ function openSettings() {
     ${Backend.kind === 'demo' ? '<p class="muted">🧪 Modo demonstração ativo.</p>' : ''}`);
   const out = $('#sOut', m);
   if (out) out.onclick = async () => { m.close(); await Cloud.signOut(); go('#/'); };
-  $('#sSound', m).onchange = e => { S.settings.sound = e.target.checked; persist(); sfx.click(); };
-  $('#sVoice', m).onchange = e => { S.settings.voice = e.target.checked; persist(); if (!e.target.checked) stopSpeak(); };
+  const VOL_DEF = { sfxVol: 0.8, musicVol: 0.35, voiceVol: 1 };
+  const apply = (key, v) => {
+    if (key === 'musicVol') Music.setVolume(v); else S.settings[key] = v;
+    const row = $(`[data-vol="${key}"]`, m);
+    $('input', row).value = Math.round(v * 100);
+    $('.vol-n', row).textContent = v > 0 ? Math.round(v * 100) + '%' : 'desligado';
+    $('.vol-ico', row).classList.toggle('off', v <= 0);
+    if (v > 0) row.dataset.last = v;
+  };
+  $$('[data-vol]', m).forEach(row => {
+    const key = row.dataset.vol;
+    $('input', row).oninput = e => apply(key, e.target.value / 100);
+    $('input', row).onchange = () => { persist(); if (key === 'sfxVol') sfx.pop(); if (key === 'voiceVol') speak('Oi! Eu leio as instruções para você.', true); };
+    $('.vol-ico', row).onclick = () => { const cur = S.settings[key] ?? VOL_DEF[key]; apply(key, cur > 0 ? 0 : (+row.dataset.last || VOL_DEF[key])); persist(); if (key === 'sfxVol') sfx.pop(); };
+  });
+  $('#vTest', m).onclick = () => {
+    if (!('speechSynthesis' in window)) return toast('😕 Este navegador não tem leitura em voz alta.');
+    if ((S.settings.voiceVol ?? 1) <= 0) apply('voiceVol', 1), persist();
+    speak('Oi! Eu sou a voz da Ilha das Emoções. Eu leio as instruções para você.', true);
+    setTimeout(() => { if (!speechSynthesis.getVoices().some(v => /^pt/i.test(v.lang))) toast('ℹ️ Não achei voz em português neste aparelho: a leitura pode sair com sotaque.', 4000); }, 600);
+  };
   $$('a', m).forEach(a => a.addEventListener('click', () => m.close()));
 }
 

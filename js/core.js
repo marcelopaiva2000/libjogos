@@ -10,13 +10,20 @@ function defaultState() {
     current: null,
     mode: 'single',
     therapist: { name: 'Psicólogo(a)', avatar: { e: '🦉', c: '#2ec4b6', a: '🎓' } },
-    settings: { sound: true, voice: true }
+    settings: { sfxVol: 0.8, musicVol: 0.35, voiceVol: 1 }
   };
 }
 let S = (() => {
   try { return Object.assign(defaultState(), JSON.parse(localStorage.getItem(STORE_KEY)) || {}); }
   catch (e) { return defaultState(); }
 })();
+/* volumes (0 a 1); converte os antigos liga/desliga */
+(st => {
+  if (st.sfxVol == null) st.sfxVol = st.sound === false ? 0 : 0.8;
+  if (st.voiceVol == null) st.voiceVol = st.voice === false ? 0 : 1;
+  if (st.musicVol == null) st.musicVol = 0.35;
+  delete st.sound; delete st.voice;
+})(S.settings = S.settings || {});
 const LOCAL_S = S;
 /* Salva: no modo local grava no navegador; com conta (Cloud), grava o perfil na nuvem */
 function persist(p) {
@@ -59,8 +66,9 @@ function avatarHTML(av, size = 56, extra = '') {
 let AC = null;
 function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } return AC; }
 function tone(freq, dur = 0.15, type = 'sine', vol = 0.15, delay = 0) {
-  if (!S.settings.sound) return;
+  const sv = S.settings.sfxVol ?? 0.8; if (sv <= 0) return;
   const ac = audio(); if (!ac) return;
+  vol *= sv;
   const t = ac.currentTime + delay;
   const o = ac.createOscillator(), g = ac.createGain();
   o.type = type; o.frequency.setValueAtTime(freq, t);
@@ -89,17 +97,20 @@ Object.keys(sfx).forEach(k => { const f = sfx[k]; sfx[k] = (...a) => { f(...a); 
 /* ---------- Voz (leitura em voz alta para quem ainda não lê) ---------- */
 function speak(text, local) {
   if (FX_HOOK.fn && !local) { FX_HOOK.fn({ say: String(text) }); return; }
-  if (!S.settings.voice || !('speechSynthesis' in window)) return;
+  const vv = S.settings.voiceVol ?? 1;
+  if (vv <= 0 || !('speechSynthesis' in window)) return;
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(String(text).replace(/<[^>]+>/g, '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ''));
-    u.lang = 'pt-BR'; u.rate = 0.95; u.pitch = 1.1;
+    u.lang = 'pt-BR'; u.rate = 0.95; u.pitch = 1.1; u.volume = vv;
+    u.onstart = () => typeof Music !== 'undefined' && Music.duck(true);
+    u.onend = u.onerror = () => typeof Music !== 'undefined' && Music.duck(false);
     const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith('pt'));
     if (v) u.voice = v;
     speechSynthesis.speak(u);
   } catch (e) {}
 }
-function stopSpeak() { try { speechSynthesis.cancel(); } catch (e) {} }
+function stopSpeak() { try { speechSynthesis.cancel(); } catch (e) {} if (typeof Music !== 'undefined') Music.duck(false); }
 function speakBtn(text) { return `<button class="speak" data-speak="${esc(text)}" title="Ouvir" aria-label="Ouvir em voz alta">🔊</button>`; }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-speak]');

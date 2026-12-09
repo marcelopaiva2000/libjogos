@@ -413,3 +413,16 @@ body.teen .new-badge { background: #173d33; } body.teen .levelup { background: #
 .mem-grid { max-width: 540px; }
 .mem-card { aspect-ratio: 4/5; }
 .game-top .icon-btn { color: #2b2d42; } body.teen .game-top .icon-btn { color: var(--ink); }
+
+/* Ajustes: volumes */
+.vols { display: grid; gap: 14px; margin: 14px 0 18px; }
+.vol-row { display: flex; gap: 12px; align-items: center; }
+.vol-ico { width: 46px; height: 46px; flex: none; border-radius: 14px; border: 2px solid var(--line, #e6e8f5); background: #fff; font-size: 22px; cursor: pointer; position: relative; }
+.vol-ico.off { filter: grayscale(1); opacity: .55; }
+.vol-ico.off::after { content: ''; position: absolute; left: 8px; right: 8px; top: 50%; height: 3px; background: #ff4d4d; transform: rotate(-35deg); border-radius: 3px; }
+.vol-main { flex: 1; min-width: 0; }
+.vol-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.vol-n { color: var(--muted); font-weight: 700; font-size: 14px; }
+.vol-top .btn.mini { margin-left: auto; padding: 4px 12px; font-size: 14px; }
+.vol-row input[type=range] { width: 100%; accent-color: var(--primary); height: 28px; }
+body.teen .vol-ico { background: var(--card); }
