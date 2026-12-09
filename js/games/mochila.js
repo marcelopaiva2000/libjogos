@@ -78,6 +78,7 @@ Games.register({
       });
     }
     function after() {
+      ctx.setTurn(0);
       el.innerHTML = `<div class="panel pop-in"><div class="backpack float" style="transform:scale(.7)">🎒</div><h2>Mochila vazia! ✨</h2><div id="sc"></div></div>`;
       UI.scale($('#sc', el), { question: 'E agora, quanto ela pesa? (0 a 10)', low: 'Levinha', high: 'Pesadíssima' }, v => {
         const count = id => rocks.filter(r => r.tool === id).length;

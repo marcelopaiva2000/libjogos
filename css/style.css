@@ -175,8 +175,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .modal { background: #fff; border-radius: 28px; padding: 26px; width: min(560px, 100%); box-shadow: 0 20px 60px rgba(0,0,0,.25); transform: scale(.9); transition: transform .25s cubic-bezier(.2,1.4,.4,1); color: var(--ink); }
 .modal-wrap.open .modal { transform: scale(1); }
 .modal.center { text-align: center; }
-#toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 140%); background: #2b2d42; color: #fff; padding: 12px 22px; border-radius: 16px; font-weight: 700; z-index: 200; transition: transform .3s; max-width: 92vw; text-align: center; }
-#toast.show { transform: translate(-50%, 0); }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 140%); opacity: 0; visibility: hidden; pointer-events: none; background: #2b2d42; color: #fff; padding: 12px 22px; border-radius: 16px; font-weight: 700; z-index: 200; transition: transform .3s, opacity .3s, visibility .3s; max-width: 92vw; text-align: center; }
+#toast.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
 .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 150; overflow: hidden; }
 .confetti i { position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 3px; animation: fall linear forwards; }
 @keyframes fall { to { top: 110vh; transform: rotate(720deg) translateX(60px); } }

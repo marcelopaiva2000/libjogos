@@ -315,12 +315,14 @@ function screenGame(id) {
 
   app.innerHTML = `
   <div class="game-screen" style="--mc:${mod.color}">
+    <div class="game-head">
     <div class="game-top">
       <a class="icon-btn" href="${exitTo}" title="Sair" data-psi-only>✖</a>
       <h2>${g.emoji} ${Games.title(g, p.age)}</h2>
       ${multi ? '<button class="btn panel-btn" id="btnPanel" title="Painel do psicólogo" data-psi-only>📋 Painel</button>' : avatarHTML(p.avatar, 34)}
     </div>
     ${multi ? '<div id="turnBanner" class="turn-banner"></div>' : ''}
+    </div>
     <div id="stage" class="stage"></div>
   </div>`;
 
@@ -422,7 +424,7 @@ function checkBadges(p) {
 
 function finishGame(ctx, { stars = 3, summary = '', data = null } = {}) {
   const p = ctx.profile, g = ctx.game;
-  ctx.turn = 0;   // tela final pertence ao paciente
+  if (ctx.multi) ctx.setTurn(0); else ctx.turn = 0;   // tela final pertence ao paciente
   stars = Math.max(1, Math.min(3, stars));
   const xp = 20 + stars * 10 + (ctx.multi ? 10 : 0);
   const before = levelInfo(p.xp).level;

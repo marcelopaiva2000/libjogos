@@ -91,7 +91,7 @@ const Cloud = {
         const was = this.invite && this.invite.active;
         this.invite = sess && sess.active ? sess : null;
         const route = location.hash.replace(/^#\/?/, '').split('/')[0];
-        if (!this.invite && route === 'sessao') render();
+        if (route === 'sessao' && (!this.invite || (!was && !this.guest))) render();   // terminou, ou o convite chegou depois de recarregar
         else if (['home', ''].includes(route)) render();
         else if (this.invite && !was && route !== 'sessao') inviteModal();
       }));

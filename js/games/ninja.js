@@ -17,7 +17,7 @@ Games.register({
   },
   start(ctx) {
     const el = ctx.el;
-    const speed = ctx.byAge({ '4-6': 1400, '7-9': 1100, '10-12': 900, '13-17': 780 });
+    const speed = ctx.byAge({ '4-6': 1400, '7-9': 1100, '10-12': 900, '13-17': 780 }) + (ctx.remote ? 450 : 0);
     const dur = ctx.isSmall ? 30 : 40;
     const flip = ctx.ageIdx >= 2;
     const fruits = ['🍉', '🍓', '🍌', '🍇', '🍎', '🍒', '🍐', '🍊'];

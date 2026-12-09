@@ -351,7 +351,7 @@ function screenSessao() {
       const blocked = Mirror.guestBlocked(view);
       bar.className = 'guest-bar' + (blocked ? ' wait' : '');
       bar.innerHTML = blocked
-        ? `${avatarHTML(S.therapist.avatar, 40)}<span>⏳ Agora é a vez de <b>${esc(S.therapist.name)}</b>. Observe e pensem juntos!</span>`
+        ? `${avatarHTML(S.therapist.avatar, 34)}<span>⏳ Vez de <b>${esc(S.therapist.name)}</b> · observe 👀</span>`
         : `<span>📡 Sessão com <b>${esc(S.therapist.name)}</b></span><a class="btn ghost" href="#/home">Sair</a>`;
     });
   });
