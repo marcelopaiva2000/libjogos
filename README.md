@@ -12,9 +12,18 @@ Biblioteca de **jogos psicoterapêuticos** para crianças e adolescentes, para u
   - 🧭 Exploradores (7–9).
   - 🗺️ Aventureiros (10–12).
   - 🎧 Teens (13–17): **visual escuro e mais maduro**, títulos e textos reflexivos.
-- **Modo individual** 🙋 ou **modo dupla** 👥 (paciente + psicólogo, por turnos), com:
-  - **Painel do psicólogo** 📋 em cada jogo: objetivo, base técnica, dicas de condução, perguntas e anotações.
-  - Mecânicas próprias da dupla: comparar termômetros, dar forças “de presente”, encenar respostas assertivas, disputar a memória das emoções.
+- **Contas** (via Firebase, gratuito):
+  - o **psicólogo** cria a conta dele e cadastra os pacientes;
+  - cada **paciente** entra com **usuário + PIN** e joga em casa;
+  - o histórico chega para o psicólogo.
+- **Duas formas de jogar em dupla**:
+  - 👥 **No mesmo aparelho** (presencial): uma faixa grande no topo do jogo mostra **de quem é a vez** e o que cada um faz.
+  - 📡 **Sessão online** (cada um no seu aparelho): o psicólogo escolhe o jogo, a tela do paciente acompanha em tempo real e os toques do paciente voltam para o jogo. Na vez do psicólogo, o paciente vê “observe”.
+- **Papéis claros em cada jogo**: antes de começar, um quadro mostra o que o paciente faz e o que o psicólogo faz. Cada jogo funciona de um de três jeitos:
+  - 🔄 **por turnos**;
+  - 🎭 **cada um com seu papel**;
+  - 🤝 **juntos**.
+- **Painel do psicólogo** 📋 em cada jogo: objetivo, base técnica, dicas de condução, perguntas e anotações que vão para o histórico.
 - **Gamificação**:
   - Avatar personalizável (personagem, cor e acessório).
   - XP, níveis (de Semente a Lenda da Ilha), estrelas por jogo e 14 medalhas.
@@ -47,6 +56,13 @@ Biblioteca de **jogos psicoterapêuticos** para crianças e adolescentes, para u
 | 🌻 Jardim da Gratidão | Humor, Autoestima | 4–17 | Gratidão e ativação comportamental |
 
 Detalhes e referências: [docs/BASES-TECNICAS.md](docs/BASES-TECNICAS.md).
+
+## 🔐 Contas e sessão online
+
+Siga [docs/SETUP-FIREBASE.md](docs/SETUP-FIREBASE.md): crie o projeto Firebase, cole a configuração em `js/firebase-config.js` e as regras de `database.rules.json`.
+
+- Sem configuração, o site funciona em **modo sem conta**: os dados ficam no navegador e a dupla joga no mesmo aparelho.
+- Para testar as contas sem Firebase, acesse com `?demo=1` (simulação em duas abas do mesmo navegador).
 
 ## 🚀 Como publicar (GitHub Pages)
 
@@ -83,4 +99,6 @@ Games.register({
 
 ## 🔒 Privacidade
 
-Todos os dados ficam no `localStorage` do navegador. Não há servidor, cadastro nem rastreamento.
+- **Modo sem conta**: os dados ficam no `localStorage` do navegador.
+- **Com contas**: os dados ficam no Firebase do seu projeto, protegidos pelas regras de `database.rules.json`. Cada psicólogo só vê os próprios pacientes, e cada paciente só vê o próprio progresso.
+- Não há rastreamento.

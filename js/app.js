@@ -8,20 +8,61 @@ let activeCtx = null;
 /* ---------------- Roteador ---------------- */
 function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
 window.addEventListener('hashchange', render);
-window.addEventListener('DOMContentLoaded', render);
+window.addEventListener('DOMContentLoaded', () => {
+  app.innerHTML = `<main class="welcome"><div class="island">🏝️</div><p class="lead">Carregando a ilha…</p></main>`;
+  Cloud.init().then(render, e => { console.warn(e); Cloud.ready = true; render(); });
+});
 
 function render() {
+  if (!Cloud.ready) return;
   if (activeCtx) { activeCtx.cleanup(); activeCtx = null; }
   stopSpeak();
+  $$('.modal-wrap').forEach(m => m.remove());
   const [route, arg] = location.hash.replace(/^#\/?/, '').split('/');
+  if (route !== 'sessao') { if (Cloud.guest) Cloud.leaveRoom(); document.body.classList.remove('guest'); }
+  if (route !== 'jogo' && Cloud.room) Mirror.stopHost();
   const p = curProfile();
-  document.body.classList.toggle('teen', !!p && p.age === '13-17' && route !== '' && route !== 'perfil');
-  document.body.classList.toggle('small', !!p && p.age === '4-6');
+  const kidScreen = ['home', 'modulo', 'jogo', 'conquistas'].includes(route);
+  document.body.classList.toggle('teen', !!p && p.age === '13-17' && kidScreen);
+  document.body.classList.toggle('small', !!p && p.age === '4-6' && kidScreen);
   window.scrollTo(0, 0);
 
+  if (route === 'guia') return screenGuide();
+  if (route === 'entrar' && !Cloud.role) return screenLogin(arg);
+
+  /* ----- psicólogo logado ----- */
+  if (Cloud.role === 'psi') {
+    if (route === 'paciente') return screenPatientCloud(arg);
+    if (route === 'sala') return screenSala();
+    if (route === 'perfil' && arg) return screenProfileForm(arg);
+    if (p && route === 'modulo') return screenModule(arg);
+    if (p && route === 'jogo') return screenGame(arg);
+    if (p && route === 'conquistas') return screenAchievements();
+    if (p && route === 'home' && !Cloud.room) return screenHome();
+    return screenConsultorio();
+  }
+  /* ----- paciente logado ----- */
+  if (Cloud.role === 'paciente') {
+    if (!p) return screenEntry();
+    if (route === 'sessao') return screenSessao();
+    if (route === 'perfil') return screenProfileForm(p.id);
+    if (route === 'modulo') return screenModule(arg);
+    if (route === 'jogo') return screenGame(arg);
+    if (route === 'conquistas') return screenAchievements();
+    if (route !== 'home') return go('#/home');
+    return screenHome();
+  }
+  if (Cloud.role === 'semperfil') {
+    app.innerHTML = `<main class="page narrow"><div class="card center"><h2>Esta conta não está ativa</h2><p>O acesso pode ter sido removido pelo psicólogo.</p><button class="btn primary" id="out">Sair</button></div></main>`;
+    $('#out').onclick = () => Cloud.signOut().then(() => go('#/'));
+    return;
+  }
+
+  /* ----- modo local (sem conta) ----- */
   if (route === 'perfil') return screenProfileForm(arg);
   if (route === 'psi') return screenTherapist(arg);
-  if (!p || route === '' || route === 'entrar') return screenWelcome();
+  if (route === 'local') return screenWelcome();
+  if (!p || route === '' || route === 'entrar') return Cloud.enabled || route === '' ? screenEntry() : screenWelcome();
   if (route === 'modulo') return screenModule(arg);
   if (route === 'jogo') return screenGame(arg);
   if (route === 'conquistas') return screenAchievements();
@@ -44,10 +85,14 @@ function header(p) {
     </div>
     <nav class="top-actions">
       <a class="icon-btn" href="#/conquistas" title="Conquistas">🏆</a>
-      <a class="icon-btn" href="#/psi" title="Área do psicólogo">🩺</a>
+      ${!Cloud.role ? '<a class="icon-btn" href="#/psi" title="Área do psicólogo">🩺</a>' : ''}
       <button class="icon-btn" id="btnSettings" title="Ajustes">⚙️</button>
     </nav>
-  </header>`;
+  </header>
+  ${Cloud.role === 'psi' ? `<div class="together-strip">${avatarHTML(S.therapist.avatar, 30)}${avatarHTML(p.avatar, 30)}
+     <span>👥 Sessão presencial com <b>${esc(p.name)}</b> — jogando no mesmo aparelho</span>
+     <a class="btn" href="#/paciente/${p.id}">Encerrar e voltar ao consultório</a></div>` : ''}
+  ${Cloud.role === 'paciente' && Cloud.invite ? `<a class="live-strip" href="#/sessao">🟢 ${esc(S.therapist.name)} está te esperando na sessão online — toque para entrar ▶</a>` : ''}`;
 }
 function bindHeader() { const b = $('#btnSettings'); if (b) b.onclick = openSettings; }
 
@@ -90,15 +135,15 @@ function screenProfileForm(editId) {
 
   app.innerHTML = `
   <main class="page narrow">
-    <a class="back" href="${editing ? '#/home' : '#/'}">← Voltar</a>
+    <a class="back" href="${Cloud.role === 'psi' && editing ? '#/paciente/' + editing.id : editing ? '#/home' : '#/local'}">← Voltar</a>
     <h1 class="page-title">${editing ? 'Editar perfil' : 'Crie seu explorador'}</h1>
     <div class="builder card">
       <div class="builder-preview">
         <div id="avPrev"></div>
         <input id="pName" class="input big" maxlength="20" placeholder="Seu nome ou apelido" value="${esc(st.name)}">
       </div>
-      <h3>1. Quantos anos você tem?</h3>
-      <div class="age-pick">
+      <h3 ${Cloud.role === 'paciente' ? 'hidden' : ''}>1. Quantos anos você tem?</h3>
+      <div class="age-pick" ${Cloud.role === 'paciente' ? 'hidden' : ''}>
         ${AGES.map(a => `<button class="age-btn ${a.id === st.age ? 'sel' : ''}" data-age="${a.id}">
           <span>${a.emoji}</span><b>${a.label}</b><small>${a.range}</small></button>`).join('')}
       </div>
@@ -109,7 +154,7 @@ function screenProfileForm(editId) {
       <h3>4. Um acessório?</h3>
       <div class="pick-grid accs">${AVATAR_ACCS.map(a => `<button class="pk ${a === st.av.a ? 'sel' : ''}" data-a="${a}">${a || '🚫'}</button>`).join('')}</div>
       <button class="btn primary xl" id="saveP">${editing ? 'Salvar' : 'Começar a aventura! 🚀'}</button>
-      ${editing ? `<button class="btn ghost" id="delP">Excluir perfil</button>` : ''}
+      ${editing && !Cloud.role ? `<button class="btn ghost" id="delP">Excluir perfil</button>` : ''}
     </div>
   </main>`;
 
@@ -125,9 +170,10 @@ function screenProfileForm(editId) {
     if (!name) { toast('✏️ Escreva seu nome ou apelido'); $('#pName').focus(); return; }
     if (editing) Object.assign(editing, { name, age: st.age, avatar: st.av });
     else { const np = newProfile(name, st.age, st.av); S.profiles.push(np); S.current = np.id; }
-    persist(); sfx.win(); confetti(40); go('#/home');
+    persist(editing || curProfile()); sfx.win(); confetti(40);
+    go(Cloud.role === 'psi' && editing ? '#/paciente/' + editing.id : '#/home');
   };
-  if (editing) $('#delP').onclick = () => {
+  if (editing && !Cloud.role) $('#delP').onclick = () => {
     const m = modal(`<h2>Excluir ${esc(editing.name)}?</h2><p>Todo o progresso e histórico deste perfil serão apagados deste dispositivo. Não dá para desfazer.</p>
       <div class="row"><button class="btn" data-x>Cancelar</button><button class="btn danger" data-ok>Excluir</button></div>`);
     $('[data-x]', m).onclick = m.close;
@@ -197,13 +243,13 @@ function screenHome(skipCheckin) {
       </div>
     </section>
 
-    <section class="mode card">
+    ${!Cloud.role ? `<section class="mode card">
       <h2>Como vamos jogar?</h2>
       <div class="seg">
         <button class="${!multi ? 'sel' : ''}" data-mode="single">${avatarHTML(p.avatar, 40)}<span><b>Sozinho(a)</b><small>No seu ritmo</small></span></button>
-        <button class="${multi ? 'sel' : ''}" data-mode="multi"><span class="duo-av">${avatarHTML(p.avatar, 40)}${avatarHTML(S.therapist.avatar, 40)}</span><span><b>Com ${esc(S.therapist.name)}</b><small>Em dupla, por turnos</small></span></button>
+        <button class="${multi ? 'sel' : ''}" data-mode="multi"><span class="duo-av">${avatarHTML(p.avatar, 40)}${avatarHTML(S.therapist.avatar, 40)}</span><span><b>Com ${esc(S.therapist.name)}</b><small>No mesmo aparelho, revezando</small></span></button>
       </div>
-    </section>
+    </section>` : ''}
 
     ${sugg.length ? `<section>
       <h2 class="sec-title">✨ Sugestões de hoje</h2>
@@ -231,6 +277,7 @@ function screenHome(skipCheckin) {
   bindHeader();
   $$('.seg button').forEach(b => b.onclick = () => { S.mode = b.dataset.mode; persist(); sfx.click(); screenHome(true);
     toast(S.mode === 'multi' ? '👥 Modo dupla ativado: vocês jogam por turnos.' : '🙋 Modo individual ativado.'); });
+  if (Cloud.role === 'paciente' && Cloud.invite && Cloud._invitedTs !== Cloud.invite.ts) return inviteModal();
   if (!skipCheckin) dailyCheckin(p);
 }
 
@@ -258,19 +305,22 @@ function screenModule(id) {
 function screenGame(id) {
   const p = curProfile(); const g = Games.get(id);
   if (!g) return go('#/home');
-  const multi = S.mode === 'multi' && g.modes.includes('multi');
+  const remote = !!(Cloud.role === 'psi' && Cloud.room);
+  const multi = (S.mode === 'multi' || remote) && g.modes.includes('multi');
   const mod = MODULES.find(m => m.id === g.modules[0]);
+  const duo = duoOf(g.id);
   const players = [{ name: p.name, avatar: p.avatar, role: 'paciente' }];
   if (multi) players.push({ name: S.therapist.name, avatar: S.therapist.avatar, role: 'psi' });
+  const exitTo = remote ? '#/sala' : '#/home';
 
   app.innerHTML = `
   <div class="game-screen" style="--mc:${mod.color}">
     <div class="game-top">
-      <a class="icon-btn" href="#/home" title="Sair">✖</a>
+      <a class="icon-btn" href="${exitTo}" title="Sair" data-psi-only>✖</a>
       <h2>${g.emoji} ${Games.title(g, p.age)}</h2>
-      <div id="turnbar" class="turnbar"></div>
-      ${multi ? '<button class="icon-btn" id="btnPanel" title="Painel do psicólogo">📋</button>' : ''}
+      ${multi ? '<button class="btn panel-btn" id="btnPanel" title="Painel do psicólogo" data-psi-only>📋 Painel</button>' : avatarHTML(p.avatar, 34)}
     </div>
+    ${multi ? '<div id="turnBanner" class="turn-banner"></div>' : ''}
     <div id="stage" class="stage"></div>
   </div>`;
 
@@ -278,12 +328,15 @@ function screenGame(id) {
   const ageIdx = ageIndex(p.age);
   const timers = [];
   const ctx = {
-    el: stage, game: g, profile: p, age: p.age, ageIdx,
+    el: stage, game: g, profile: p, age: p.age, ageIdx, remote,
     isSmall: ageIdx === 0, isTeen: ageIdx === 3, multi, players, turn: 0, notes: '',
     cur() { return players[ctx.turn]; },
-    setTurn(i) { ctx.turn = i; renderTurn(); },
+    setTurn(i) {
+      const changed = i !== ctx.turn; ctx.turn = i; renderTurn(changed);
+      if (changed && multi && !remote && duo.style !== 'juntos') toast(`🔄 Agora é a vez de <b>${esc(players[i].name)}</b>`, 1600);
+    },
     nextTurn() { if (multi) ctx.setTurn((ctx.turn + 1) % players.length); },
-    turnLabel() { return multi ? `<span class="turn-pill">${avatarHTML(ctx.cur().avatar, 28)} Vez de <b>${esc(ctx.cur().name)}</b></span>` : ''; },
+    turnLabel() { return ''; },
     byAge(map) { return map[p.age] !== undefined ? map[p.age] : map.default; },
     timeout(fn, ms) { const t = setTimeout(fn, ms); timers.push(['t', t]); return t; },
     interval(fn, ms) { const t = setInterval(fn, ms); timers.push(['i', t]); return t; },
@@ -297,27 +350,46 @@ function screenGame(id) {
   };
   activeCtx = ctx;
 
-  function renderTurn() {
-    const tb = $('#turnbar'); if (!tb) return;
-    tb.innerHTML = multi
-      ? players.map((pl, i) => `<span class="tb-p ${i === ctx.turn ? 'active' : ''}">${avatarHTML(pl.avatar, 34)}<small>${esc(pl.name)}</small></span>`).join('')
-      : avatarHTML(p.avatar, 34);
+  /* Faixa grande "Vez de…" (modo dupla) */
+  function renderTurn(pulse) {
+    const tb = $('#turnBanner'); if (!tb) return;
+    if (duo.style === 'juntos') {
+      tb.className = 'turn-banner both';
+      tb.innerHTML = `<span class="duo-av">${players.map(pl => avatarHTML(pl.avatar, 40)).join('')}</span>
+        <div><b>🤝 Façam juntos!</b><small>${esc(players[0].name)}: ${duo.paciente}</small></div>`;
+      return;
+    }
+    const pl = players[ctx.turn];
+    tb.className = `turn-banner t${ctx.turn}${pulse ? ' pulse' : ''}`;
+    tb.innerHTML = `${avatarHTML(pl.avatar, 46)}<div><b>Vez de ${esc(pl.name)}</b><small>${ctx.turn === 0 ? duo.paciente : duo.psi}</small></div>
+      <span class="tb-next">${players.map((x, i) => `<i class="${i === ctx.turn ? 'on' : ''}">${x.avatar.e}</i>`).join('')}</span>`;
   }
   renderTurn();
   if (multi) $('#btnPanel').onclick = () => openTherapistPanel(ctx);
 
   /* Tela de introdução */
   const intro = typeof g.intro === 'function' ? g.intro(ctx) : g.intro;
+  const st = DUO_STYLES[duo.style];
   stage.innerHTML = `
   <div class="intro card pop-in">
     <div class="intro-emoji">${g.emoji}</div>
     <h1>${Games.title(g, p.age)}</h1>
     ${UI.say(intro)}
-    ${multi ? `<div class="duo-note">👥 <b>Modo dupla:</b> ${g.multiNote || 'vocês se revezam a cada rodada. O painel 📋 traz perguntas e anotações para o(a) psicólogo(a).'}</div>` : ''}
+    ${multi ? `<div class="duo-box">
+      <div class="duo-style">${st.e} <b>Em dupla: ${st.n}</b><small>${st.d}</small></div>
+      <div class="duo-roles">
+        <div class="duo-role r0">${avatarHTML(players[0].avatar, 48)}<div><b>${esc(players[0].name)}</b><p>${duo.paciente}</p></div></div>
+        <div class="duo-role r1">${avatarHTML(players[1].avatar, 48)}<div><b>${esc(players[1].name)}</b><p>${duo.psi}</p></div></div>
+      </div>
+      <p class="duo-where">${remote
+        ? '📡 <b>Online:</b> o jogo roda no aparelho do psicólogo e o paciente vê e toca no dele. Na vez do psicólogo, a tela do paciente pede para observar.'
+        : '📱 <b>Mesmo aparelho:</b> quando a faixa colorida mudar de nome, passe o aparelho (ou o mouse) para o outro.'}</p>
+    </div>` : ''}
     <button class="btn primary xl" id="startG">Começar ▶</button>
   </div>`;
   if (ctx.isSmall) speak(intro);
   $('#startG').onclick = () => { sfx.good(); stopSpeak(); stage.innerHTML = ''; g.start(ctx); };
+  if (remote) Mirror.startHost();
 }
 
 function openTherapistPanel(ctx) {
@@ -350,6 +422,7 @@ function checkBadges(p) {
 
 function finishGame(ctx, { stars = 3, summary = '', data = null } = {}) {
   const p = ctx.profile, g = ctx.game;
+  ctx.turn = 0;   // tela final pertence ao paciente
   stars = Math.max(1, Math.min(3, stars));
   const xp = 20 + stars * 10 + (ctx.multi ? 10 : 0);
   const before = levelInfo(p.xp).level;
@@ -378,9 +451,9 @@ function finishGame(ctx, { stars = 3, summary = '', data = null } = {}) {
       ${summary ? `<div class="summary">${summary}</div>` : ''}
       <h3>E agora, como está seu clima interno?</h3>
       <div class="moods">${MOODS.map(x => `<button class="mood" data-v="${x.v}"><span>${x.e}</span><small>${x.label}</small></button>`).join('')}</div>
-      <div class="row">
+      <div class="row" data-psi-only>
         <button class="btn" data-again>🔁 Jogar de novo</button>
-        <button class="btn primary" data-home>🏝️ Voltar ao mapa</button>
+        <button class="btn primary" data-home>${ctx.remote ? '📡 Voltar à sala' : '🏝️ Voltar ao mapa'}</button>
       </div>
     </div>`, { cls: 'center', dismiss: false });
   if (ctx.isSmall) speak(praise + ' E agora, como você está se sentindo?');
@@ -391,7 +464,7 @@ function finishGame(ctx, { stars = 3, summary = '', data = null } = {}) {
     $$('.mood', m).forEach(x => x.classList.toggle('sel', x === b)); sfx.click();
   });
   $('[data-again]', m).onclick = () => { m.close(); render(); };
-  $('[data-home]', m).onclick = () => { m.close(); go('#/home'); };
+  $('[data-home]', m).onclick = () => { m.close(); go(ctx.remote ? '#/sala' : '#/home'); };
 }
 
 /* ---------------- Conquistas ---------------- */
@@ -440,10 +513,13 @@ function openSettings() {
     <label class="switch"><input type="checkbox" id="sSound" ${S.settings.sound ? 'checked' : ''}> 🔈 Efeitos sonoros</label>
     <label class="switch"><input type="checkbox" id="sVoice" ${S.settings.voice ? 'checked' : ''}> 🗣️ Leitura em voz alta</label>
     <div class="row wrap">
-      ${p ? `<a class="btn" href="#/perfil/${p.id}">✏️ Editar perfil</a>` : ''}
-      <a class="btn" href="#/">🔄 Trocar de explorador</a>
-      <a class="btn" href="#/psi">🩺 Área do psicólogo</a>
-    </div>`);
+      ${Cloud.role === 'paciente' ? `<a class="btn" href="#/perfil">✏️ Meu personagem</a>` : ''}
+      ${!Cloud.role && p ? `<a class="btn" href="#/perfil/${p.id}">✏️ Editar perfil</a><a class="btn" href="#/local">🔄 Trocar de explorador</a><a class="btn" href="#/psi">🩺 Área do psicólogo</a>` : ''}
+      ${Cloud.role ? `<button class="btn danger" id="sOut">🚪 Sair da conta</button>` : ''}
+    </div>
+    ${Backend.kind === 'demo' ? '<p class="muted">🧪 Modo demonstração ativo.</p>' : ''}`);
+  const out = $('#sOut', m);
+  if (out) out.onclick = async () => { m.close(); await Cloud.signOut(); go('#/'); };
   $('#sSound', m).onchange = e => { S.settings.sound = e.target.checked; persist(); sfx.click(); };
   $('#sVoice', m).onchange = e => { S.settings.voice = e.target.checked; persist(); if (!e.target.checked) stopSpeak(); };
   $$('a', m).forEach(a => a.addEventListener('click', () => m.close()));
@@ -459,7 +535,7 @@ function screenTherapist(pid) {
   <main class="page psi">
     <a class="back" href="${back}">← Voltar</a>
     <h1 class="page-title">🩺 Área do psicólogo</h1>
-    <p class="muted">Histórico, anotações e guia técnico. Os dados ficam apenas no navegador deste dispositivo (localStorage) — exporte se quiser guardar no prontuário.</p>
+    <p class="muted">Modo sem conta: histórico, anotações e guia técnico ficam apenas neste navegador. ${Cloud.enabled ? 'Para cadastrar pacientes com login e jogar online, <a href="#/entrar/psi">entre na sua conta de psicólogo</a>.' : ''}</p>
 
     <section class="card">
       <h2>Seu personagem no modo dupla</h2>
@@ -480,19 +556,7 @@ function screenTherapist(pid) {
 
     <section class="card">
       <h2>📚 Guia técnico dos jogos</h2>
-      ${MODULES.map(m => {
-        const gs = Games.list.filter(g => g.modules[0] === m.id);
-        if (!gs.length) return '';
-        return `<h3 style="color:${m.color}">${m.emoji} ${m.name}</h3>` + gs.map(g => `
-          <details class="guide">
-            <summary>${g.emoji} <b>${g.title}</b> <small>· ${g.ages.join(', ')} anos · ${g.modes.includes('multi') ? 'individual e dupla' : 'individual'}</small></summary>
-            <p><b>Objetivo:</b> ${g.therapist.goal}</p>
-            <p><b>Base técnica:</b> ${g.base}</p>
-            ${g.therapist.tips ? `<p><b>Condução:</b></p><ul>${g.therapist.tips.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
-            <p><b>Perguntas:</b></p><ul>${g.therapist.questions.map(q => `<li>${q}</li>`).join('')}</ul>
-          </details>`).join('');
-      }).join('')}
-      <p class="muted">Referências gerais na página <a href="https://github.com/marcelopaiva2000/libjogos/blob/main/docs/BASES-TECNICAS.md" target="_blank" rel="noopener">BASES-TECNICAS.md</a>.</p>
+      ${guideHTML()}
     </section>
   </main>`;
 
@@ -504,7 +568,7 @@ function screenTherapist(pid) {
   const ej = $('#exportJson'); if (ej) ej.onclick = () => download(`ilha-${slug(sel.name)}.json`, JSON.stringify(sel, null, 2), 'application/json');
 }
 
-function patientReport(p) {
+function patientReport(p, cloud) {
   const h = [...p.history].reverse();
   const moods = p.moods.slice(-20);
   const byMod = MODULES.map(m => ({ m, n: countModule(p, m.id) })).filter(x => x.n);
@@ -523,7 +587,7 @@ function patientReport(p) {
       <div class="row wrap">
         <button class="btn" id="exportCsv">⬇️ Exportar CSV</button>
         <button class="btn" id="exportJson">⬇️ Exportar JSON</button>
-        <a class="btn ghost" href="#/perfil/${p.id}">✏️ Editar / excluir perfil</a>
+        ${cloud ? '' : `<a class="btn ghost" href="#/perfil/${p.id}">✏️ Editar / excluir perfil</a>`}
       </div>
     </div>`;
 }

@@ -17,7 +17,12 @@ let S = (() => {
   try { return Object.assign(defaultState(), JSON.parse(localStorage.getItem(STORE_KEY)) || {}); }
   catch (e) { return defaultState(); }
 })();
-function persist() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) {} }
+const LOCAL_S = S;
+/* Salva: no modo local grava no navegador; com conta (Cloud), grava o perfil na nuvem */
+function persist(p) {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(LOCAL_S)); } catch (e) {}
+  if (typeof Cloud !== 'undefined' && Cloud.role) Cloud.save(p || curProfile());
+}
 function curProfile() { return S.profiles.find(p => p.id === S.current) || null; }
 function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4); }
 function todayStr(d = new Date()) { return d.toISOString().slice(0, 10); }
@@ -77,8 +82,13 @@ const sfx = {
   dice:  () => { for (let i = 0; i < 6; i++) tone(400 + Math.random() * 400, 0.04, 'square', 0.04, i * 0.06); }
 };
 
+/* Gancho para repassar sons/voz/confete ao aparelho do paciente na sessão online */
+const FX_HOOK = { fn: null };
+Object.keys(sfx).forEach(k => { const f = sfx[k]; sfx[k] = (...a) => { f(...a); if (FX_HOOK.fn) FX_HOOK.fn({ s: k }); }; });
+
 /* ---------- Voz (leitura em voz alta para quem ainda não lê) ---------- */
-function speak(text) {
+function speak(text, local) {
+  if (FX_HOOK.fn && !local) { FX_HOOK.fn({ say: String(text) }); return; }
   if (!S.settings.voice || !('speechSynthesis' in window)) return;
   try {
     speechSynthesis.cancel();
@@ -113,6 +123,7 @@ function modal(html, { cls = '', dismiss = true } = {}) {
   return wrap;
 }
 function confetti(n = 80) {
+  if (FX_HOOK.fn) FX_HOOK.fn({ confetti: n });
   const colors = ['#ff7eb6', '#ffd23f', '#3ddc97', '#4cc9f0', '#b388ff', '#ff9f1c'];
   const box = document.createElement('div'); box.className = 'confetti';
   for (let i = 0; i < n; i++) {
