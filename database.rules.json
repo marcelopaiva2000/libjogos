@@ -3,7 +3,13 @@
     "users": {
       "$uid": {
         ".read": "auth != null && (auth.uid === $uid || data.child('psiUid').val() === auth.uid || root.child('users').child(auth.uid).child('psiUid').val() === $uid)",
-        ".write": "auth != null && (auth.uid === $uid || data.child('psiUid').val() === auth.uid || (!data.exists() && newData.child('psiUid').val() === auth.uid))"
+        ".write": "auth != null && (auth.uid === $uid || data.child('psiUid').val() === auth.uid || (!data.exists() && newData.child('psiUid').val() === auth.uid))",
+        "psiUid": {
+          ".validate": "!data.exists() || newData.val() === data.val() || auth.uid === data.val()"
+        },
+        "role": {
+          ".validate": "!data.exists() || newData.val() === data.val()"
+        }
       }
     },
     "psis": {

@@ -10,14 +10,12 @@
    Essas chaves são públicas por natureza: a segurança vem das regras
    do banco (database.rules.json), não de esconder este arquivo.
    =========================================================== */
-window.FIREBASE_CONFIG = null;
-
-/* Exemplo:
 window.FIREBASE_CONFIG = {
-  apiKey: "AIza...",
-  authDomain: "seu-projeto.firebaseapp.com",
-  databaseURL: "https://seu-projeto-default-rtdb.firebaseio.com",
-  projectId: "seu-projeto",
-  appId: "1:123:web:abc"
+  apiKey: "AIzaSyA4upG4TD9FNHh4-wP_anKFEUaS9jMPhM8",
+  authDomain: "ilha-das-emocoes.firebaseapp.com",
+  databaseURL: "https://ilha-das-emocoes-default-rtdb.firebaseio.com",
+  projectId: "ilha-das-emocoes",
+  storageBucket: "ilha-das-emocoes.firebasestorage.app",
+  messagingSenderId: "701884215069",
+  appId: "1:701884215069:web:e760a2f585a68b4e653bf4"
 };
-*/
